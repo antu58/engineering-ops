@@ -136,8 +136,8 @@ class Validation(Project):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         meta = json.loads((PLUGIN / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))
         agent = (SKILL / "agents/openai.yaml").read_text(encoding="utf-8")
-        self.assertEqual(meta["version"], "2.0.1")
-        self.assertIn('version: "2.0.1"', skill)
+        self.assertEqual(meta["version"], "2.0.2")
+        self.assertIn('version: "2.0.2"', skill)
         self.assertIn(meta["interface"]["shortDescription"], agent)
         self.assertIn(meta["interface"]["defaultPrompt"][1], agent)
         self.assertTrue(75 <= len(skill.splitlines()) <= 95)
@@ -198,28 +198,45 @@ class Validation(Project):
         self.put(INDEX, "[参考][missing]\n\n[missing]: ../docs/guide.md#missing\n", "a")
         self.assertEqual(self.validate("标题锚点不存在").count("标题锚点不存在"), 3)
 
-    def test_pure_read_only_book_keeps_six_sections(self):
+    def test_read_only_book_requires_four_sections(self):
         book = ("# 纯只读排障\n[返回](../index.md) [环境](../environments/local.md)\n"
                 "## 授权前提\n只读访问本地实例。\n## 只读前检\n核对目标身份。\n"
-                "## 备份验证\n纯只读，无写变更，不执行备份。\n"
-                "## 最小受控变更\n仅核对日志时间窗，不执行变更。\n"
-                "## 独立回读与漂移复核\n独立核对运行摘要。\n"
-                "## 止损与回退\n无写入，不执行回退。需要写入即停止，另获授权并转对应变更手册。\n")
-        self.put(BOOK, book)
-        self.validate()
-        self.put(BOOK, book.replace("纯只读，无写变更，不执行备份。", ""))
-        self.validate("备份验证章节为空")
-        self.put(BOOK, book.partition("## 止损与回退")[0])
-        self.validate("止损与回退")
+                "## 只读排查\n核对运行摘要，保留脱敏证据。\n"
+                "## 停止条件\n需要写入即停止，另获授权并转对应变更手册。\n")
+        for title in ("# 纯只读排障", "# 服务只读诊断手册", "# 只读排障：连接问题", "# 连接问题\n类型：只读排障"):
+            with self.subTest(title=title):
+                self.put(BOOK, book.replace("# 纯只读排障", title))
+                self.validate()
+        for section in ("授权前提", "只读前检", "只读排查", "停止条件"):
+            with self.subTest(section=section):
+                self.put(BOOK, book.replace("## " + section, "## 其他"))
+                self.validate(section)
+        self.put(BOOK, book.partition("## 停止条件")[0] + "## 停止条件\n<!-- 空 -->")
+        self.validate("停止条件章节为空")
+        for title in ("# 部署\n<!-- 类型：只读排障 -->", "# 非只读排障", "# 只读排障与发布",
+                      "# 发布前核对\n```\n类型：只读诊断\n```"):
+            with self.subTest(title=title):
+                self.put(BOOK, book.replace("# 纯只读排障", title))
+                self.validate("备份验证")
+        for change in ("## 最小受控变更\n切换版本。", "## 发布\n切换版本。", "- [受控变更] 切换版本。"):
+            with self.subTest(change=change):
+                self.put(BOOK, book + change)
+                self.validate("备份验证")
 
-    def test_reserved_table_headers_and_placeholder_paths(self):
-        self.put(ENV, "\n| 信息 | 说明 |\n| --- | --- |\n| 类型 | 本地 |\n| 角色 | 只读 |\n", "a")
-        self.validate()
+    def test_checklist_tables_use_markers_not_headers(self):
         for label in ("标记", "状态", "覆盖", "类型"):
-            self.put(ENV, f"\n| {label} | 操作 |\n| --- | --- |\n| [只读核验] | 核版本 |\n", "a")
+            self.put(ENV, f"\n| {label} | 说明 |\n| --- | --- |\n| 本地 | 只读 |\n", "a")
         self.validate()
-        self.put(ENV, "| 未标注 | 核版本 |\n\n示例：`foo/bar.sh`。\n", "a")
-        self.assertIn("恰选一个标记", self.validate("脚本不存在：foo/bar.sh"))
+        source = (self.root / ENV).read_text(encoding="utf-8")
+        table = "\n| 核对 | 操作 |\n| --- | --- |\n| [只读核验] | 核版本 |\n"
+        self.put(ENV, source + table)
+        self.validate()
+        for row in ("| 未标注 | 核版本 |", "| [只读核验][人工必核] | 核版本 |", "| [人工必核] | |"):
+            with self.subTest(row=row):
+                self.put(ENV, source + table.replace("| [只读核验]", row + "\n| [只读核验]"))
+                self.validate("恰选一个标记")
+        self.put(ENV, source + "\n示例：`foo/bar.sh`。\n")
+        self.validate("脚本不存在：foo/bar.sh")
 
     def test_ci_without_private_directory_and_workstation_check(self):
         self.validate()
@@ -244,7 +261,7 @@ class Validation(Project):
             self.assertEqual(codex[key], url)
         self.assertEqual(codex["skills"], "./skills/")
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        for term in ("纯只读排障", "第 3、4、6 节", "另获授权", "标记 / 状态 / 覆盖 / 类型", "占位脚本路径",
+        for term in ("纯只读排障", "停止条件", "另获授权", "漂移检查", "占位脚本路径",
                      "干净检出", "validate_ops.py", "--strict", "ops_runs.py init", "ops_runs.py check", "0700"):
             self.assertIn(term, skill)
 

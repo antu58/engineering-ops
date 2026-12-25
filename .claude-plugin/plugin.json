@@ -1,6 +1,6 @@
 {
   "name": "engineering-ops",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Operations governance with environment contracts, Git drift checks, read-only diagnostics, verified backup and rollback gates, isolated credentials and run records.",
   "author": {
     "name": "antu58",

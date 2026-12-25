@@ -1,0 +1,27 @@
+{
+  "name": "engineering-ops",
+  "version": "2.0.0",
+  "description": "Operations governance with environment contracts, Git drift checks, read-only diagnostics, verified backup and rollback gates, isolated credentials and run records.",
+  "author": {
+    "name": "antu58",
+    "url": "https://github.com/antu58"
+  },
+  "homepage": "https://github.com/antu58/engineering-ops",
+  "repository": "https://github.com/antu58/engineering-ops",
+  "license": "MIT",
+  "keywords": ["operations", "troubleshooting", "backup", "deployment", "release", "runbook", "drift", "rollback"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "工程运维",
+    "shortDescription": "核对环境契约与声明漂移，只读排障，验证备份、受控变更与回退，隔离凭据和记录",
+    "longDescription": "维护 OPS.md、ops/index.md、环境契约和操作手册。以 Git 声明为准，先只读预检，再按基线差异、备份验证、最小变更和独立复核把关发布与回退。隔离凭据与脱敏记录，业务回归单独验收。",
+    "developerName": "antu58",
+    "category": "Productivity",
+    "capabilities": ["Read", "Write"],
+    "websiteURL": "https://github.com/antu58/engineering-ops",
+    "defaultPrompt": [
+      "使用 $engineering-ops 初始化项目运维入口，隔离本地配置与运维记录。",
+      "使用 $engineering-ops 只读核对目标环境的声明漂移、备份可恢复性与回退条件，列出准出阻塞项。"
+    ]
+  }
+}

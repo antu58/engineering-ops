@@ -1,0 +1,23 @@
+{
+  "name": "engineering-ops",
+  "version": "2.0.0",
+  "description": "Operations governance with environment contracts, Git drift checks, read-only diagnostics, verified backup and rollback gates, isolated credentials and run records.",
+  "author": {
+    "name": "antu58",
+    "url": "https://github.com/antu58"
+  },
+  "homepage": "https://github.com/antu58/engineering-ops",
+  "repository": "https://github.com/antu58/engineering-ops",
+  "license": "MIT",
+  "keywords": [
+    "operations",
+    "troubleshooting",
+    "backup",
+    "deployment",
+    "release",
+    "runbook",
+    "drift",
+    "rollback"
+  ],
+  "skills": "./skills/"
+}
